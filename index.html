@@ -18,6 +18,7 @@ input,select,button{font:inherit}input,select{width:100%;padding:12px;background
 <header><div><div class="brand">GOLD MASTER PRO</div><div class="sub">DISCIPLINE FIRST · XAUUSD H4</div></div><div class="pill" id="connection">CONNECTING…</div></header>
 <section class="pricecard">
  <div class="row"><span class="label">XAUUSD · INDICATIVE FEED</span><span class="small" id="updated">Waiting for quote</span></div>
+ <div class="row" style="margin-top:8px"><span class="small" id="freshness">Checking quote freshness…</span><button class="secondary" id="refreshNow" style="padding:8px 12px">↻ Refresh</button></div>
  <div class="price" id="mid">—</div>
  <div class="row"><span class="small">BID <b id="bid">—</b></span><span class="small">ASK <b id="ask">—</b></span><span class="small">SPREAD <b id="spread">—</b></span></div>
  <canvas id="spark" width="600" height="150"></canvas>
@@ -71,15 +72,89 @@ let bars=[],quote=null,history=JSON.parse(localStorage.getItem('gmpro_trades')||
 const fmt=n=>Number.isFinite(+n)?(+n).toFixed(2):'—';
 function ghanaDate(d=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Accra',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
 function candleDate(b){return ghanaDate(new Date(b.openTime))}
-async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
-async function refreshQuote(){try{quote=await getJSON(API+'/XAUUSD?allowStale=true');$('mid').textContent=fmt(quote.mid??((quote.bid+quote.ask)/2));$('bid').textContent=fmt(quote.bid);$('ask').textContent=fmt(quote.ask);$('spread').textContent=fmt(quote.spread);$('updated').textContent=quote.timestamp?new Date(quote.timestamp).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra'}):'—';$('source').textContent='Source: '+(quote.source||'BiQuote')+' · '+(quote.marketState||'status unknown')+(quote.stale?' · STALE QUOTE':'');$('connection').textContent=quote.stale?'STALE DATA':(quote.marketState==='closed'?'MARKET CLOSED':'LIVE FEED');$('connection').style.color=quote.stale?'#f06b72':'#42c98a'}catch(e){$('connection').textContent='FEED UNAVAILABLE';$('source').textContent='Could not load live quote. Check internet or provider status.'}}
+async function getJSON(url){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(url,{cache:'no-store',signal:controller.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
+function quoteIsFresh(q){
+ const stamp=Date.parse(q?.timestamp||q?.lastQuoteAt||'');
+ const age=Number.isFinite(+q?.quoteAgeSeconds)?+q.quoteAgeSeconds:(Number.isFinite(stamp)?Math.max(0,(Date.now()-stamp)/1000):Infinity);
+ return {fresh:!!q && q.stale!==true && q.marketState==='open' && age<=300, age, stamp};
+}
+async function refreshQuote(){
+ $('connection').textContent='CHECKING…';
+ $('freshness').textContent='Requesting a quote no older than 5 minutes…';
+ try{
+  const q=await getJSON(API+'/XAUUSD?allowStale=false');
+  quote=q;
+  const f=quoteIsFresh(q);
+  if(f.fresh){
+   $('mid').textContent=fmt(q.mid??((q.bid+q.ask)/2));
+   $('bid').textContent=fmt(q.bid);$('ask').textContent=fmt(q.ask);$('spread').textContent=fmt(q.spread);
+   $('updated').textContent=f.stamp?new Date(f.stamp).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra'}):'—';
+   $('source').textContent='Source: '+(q.source||'BiQuote')+' · FRESH QUOTE';
+   $('connection').textContent='LIVE DATA';$('connection').style.color='#42c98a';
+   $('freshness').textContent='Fresh quote · '+Math.round(f.age)+' seconds old';
+  }else{
+   markQuoteUnavailable(q.marketState==='closed'?'MARKET CLOSED':'STALE DATA',
+     'The provider did not supply a fresh, open-market quote. Last price is hidden to avoid trading from stale data.');
+  }
+ }catch(e){
+  quote=null;
+  markQuoteUnavailable('NO LIVE DATA','Live quote unavailable. Check connection or provider status. No trade signal will be issued.');
+ }
+ updateSignalSafety();
+}
+function markQuoteUnavailable(label,message){
+ $('connection').textContent=label;$('connection').style.color='#f06b72';
+ $('mid').textContent='—';$('bid').textContent='—';$('ask').textContent='—';$('spread').textContent='—';
+ $('freshness').textContent=message;$('source').textContent='Source: BiQuote · price unavailable';
+}
 async function refreshBars(){try{const d=await getJSON(API+'/XAUUSD/ohlc?interval=4h&limit=180');bars=(d.bars||[]).filter(b=>!b.isOpen).sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));drawSpark();analyze()}catch(e){$('signal').textContent='WAIT · H4 DATA UNAVAILABLE';$('signalDetail').textContent='Cannot calculate a signal until candles load.'}}
-function analyze(){const today=ghanaDate();const opening=bars.find(b=>candleDate(b)===today && new Date(b.openTime).getUTCHours()===0);if(!opening){$('orHigh').textContent='—';$('orLow').textContent='—';$('signal').textContent='WAIT · OPENING CANDLE NOT FOUND';$('signalDetail').textContent='Feed may not yet have supplied today’s 00:00 GMT H4 candle.';return}
-$('orHigh').textContent=fmt(opening.high);$('orLow').textContent=fmt(opening.low);
-const after=bars.filter(b=>new Date(b.openTime)>new Date(opening.openTime));let status='WAIT · INSIDE OPENING RANGE',detail='No completed H4 close outside today’s opening range.';
-for(const b of after){if(b.close>opening.high){status='BUY BIAS · RANGE BREAKOUT';detail='Completed H4 candle closed above opening high. Wait for your entry confirmation.'}else if(b.close<opening.low){status='SELL BIAS · RANGE BREAKDOWN';detail='Completed H4 candle closed below opening low. Wait for your entry confirmation.'}}
-if(after.length>=2){const p=after[after.length-2],c=after[after.length-1];if(c.high>p.high&&c.close<p.high){status='SELL WATCH · SWEEP & REJECTION';detail='Latest completed H4 candle swept previous H4 high and closed back below it.'}else if(c.low<p.low&&c.close>p.low){status='BUY WATCH · SWEEP & REJECTION';detail='Latest completed H4 candle swept previous H4 low and closed back above it.'}}
-$('signal').textContent=status;$('signal').className='status '+(status.startsWith('BUY')?'green':status.startsWith('SELL')?'red':'neutral');$('signalDetail').textContent=detail}
+function analyze(){
+ const today=ghanaDate();
+ const opening=bars.find(b=>candleDate(b)===today && new Date(b.openTime).getUTCHours()===0);
+ if(!opening){
+  $('orHigh').textContent='—';$('orLow').textContent='—';
+  $('signal').textContent='WAIT · OPENING CANDLE NOT FOUND';
+  $('signalDetail').textContent='Today’s completed 00:00–04:00 GMT opening candle is not available yet.';
+  updateSignalSafety();return;
+ }
+ $('orHigh').textContent=fmt(opening.high);$('orLow').textContent=fmt(opening.low);
+ const after=bars.filter(b=>new Date(b.openTime)>new Date(opening.openTime));
+ if(!after.length){
+  $('signal').textContent='WAIT · OPENING RANGE ONLY';
+  $('signalDetail').textContent='Wait for a later completed H4 candle to close outside the opening range.';
+  updateSignalSafety();return;
+ }
+ const last=after[after.length-1],prev=after[after.length-2];
+ let status='WAIT · INSIDE OPENING RANGE';
+ let detail='The latest completed H4 candle closed inside today’s opening range.';
+ if(last.close>opening.high){status='BUY BIAS · RANGE BREAKOUT';detail='Latest completed H4 candle closed above the opening high. Wait for your entry confirmation.'}
+ else if(last.close<opening.low){status='SELL BIAS · RANGE BREAKDOWN';detail='Latest completed H4 candle closed below the opening low. Wait for your entry confirmation.'}
+ if(prev && last.high>prev.high && last.close<prev.high){
+  status='SELL WATCH · SWEEP & REJECTION';
+  detail='Latest completed H4 candle swept the previous H4 high and closed back below it.';
+ }else if(prev && last.low<prev.low && last.close>prev.low){
+  status='BUY WATCH · SWEEP & REJECTION';
+  detail='Latest completed H4 candle swept the previous H4 low and closed back above it.';
+ }
+ $('signal').textContent=status;
+ $('signal').className='status '+(status.startsWith('BUY')?'green':status.startsWith('SELL')?'red':'neutral');
+ $('signalDetail').textContent=detail;
+ updateSignalSafety();
+}
+function updateSignalSafety(){
+ const last=bars.length?bars[bars.length-1]:null;
+ const barClose=last?Date.parse(last.openTime)+4*60*60*1000:NaN;
+ const barAge=Number.isFinite(barClose)?Math.max(0,(Date.now()-barClose)/1000):Infinity;
+ const qf=quote?quoteIsFresh(quote):{fresh:false,age:Infinity};
+ const barsFresh=!!last && !last.isOpen && barAge<=8*60*60;
+ if(!qf.fresh || !barsFresh){
+  $('signal').textContent='WAIT · DATA NOT VERIFIED';
+  $('signal').className='status neutral';
+  $('signalDetail').textContent=!qf.fresh
+   ?'Signals suspended: no fresh XAUUSD quote from an open market. Refresh when the provider is live.'
+   :'Signals suspended: latest completed H4 candle is over 8 hours old or unavailable.';
+ }
+}
 function drawSpark(){const c=$('spark'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!bars.length)return;const a=bars.slice(-45),lo=Math.min(...a.map(x=>x.low)),hi=Math.max(...a.map(x=>x.high)),span=hi-lo||1;const step=c.width/a.length; a.forEach((b,i)=>{let x=i*step+step/2,y1=(hi-b.high)/span*120+10,y2=(hi-b.low)/span*120+10,yo=(hi-b.open)/span*120+10,yc=(hi-b.close)/span*120+10;ctx.strokeStyle=b.close>=b.open?'#42c98a':'#f06b72';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();ctx.fillRect(x-step*.22,Math.min(yo,yc),step*.44,Math.max(2,Math.abs(yc-yo)))})}
 function calc(){const bal=+ $('balance').value,risk=+$('risk').value,entry=+$('entry').value,stop=+$('stop').value;const cash=bal*risk/100,dist=Math.abs(entry-stop);$('cashRisk').textContent='$'+fmt(cash);$('lots').textContent=dist>0&&bal>0&&risk>0?fmt(cash/(dist*100))+' lot':'—'}
 ['balance','risk','entry','stop'].forEach(id=>$(id).addEventListener('input',calc));
@@ -89,6 +164,7 @@ $('saveTrade').onclick=()=>{const v=+$('result').value;if(!$('result').value||!N
 $('clear').onclick=()=>{if(confirm('Delete all saved journal trades from this device?')){history=[];renderHistory()}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(history,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gold-master-pro-journal.json';a.click();URL.revokeObjectURL(a.href)};
 function clock(){const now=new Date(),parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Accra',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);$('h4clock').textContent=parts+' GMT'}
-renderHistory();calc();clock();refreshQuote();refreshBars();setInterval(refreshQuote,15000);setInterval(refreshBars,60000);setInterval(clock,1000);
+$('refreshNow').onclick=()=>{refreshQuote();refreshBars()};
+renderHistory();calc();clock();refreshQuote();refreshBars();setInterval(refreshQuote,30000);setInterval(refreshBars,60000);setInterval(clock,1000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>

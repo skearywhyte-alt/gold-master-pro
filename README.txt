@@ -1,32 +1,24 @@
-# GOLD MASTER PRO — iPhone web app
+GOLD MASTER PRO — Safety update v2
 
-## What's included
-- XAUUSD indicative quote from BiQuote (no API key)
-- H4 candles and the 00:00–04:00 Ghana-time opening range
-- Opening-range breakout and H4 sweep/rejection watch
-- 1% risk calculator (estimated lot size)
-- Device-local trade journal, win rate, P&L and JSON export
-- PWA manifest, icons and service worker for Add to Home Screen
+Changes:
+- Requests BiQuote with allowStale=false; quotes older than five minutes are rejected.
+- Hides price fields when no fresh open-market quote is available.
+- Suspends signals unless both the quote and latest completed H4 candle pass freshness checks.
+- Adds a manual Refresh button.
+- Evaluates breakout direction using the latest completed H4 candle only, with sweep/rejection logic taking priority.
+- Keeps the local trade journal, risk calculator and checklist.
 
-## Important
-This is a trading dashboard, not a broker terminal. It does not place trades.
-BiQuote quotes are independent/indicative and will not necessarily match Exness.
-The risk calculator assumes 100 troy ounces per 1.00 XAUUSD lot and USD account currency; verify your broker's contract specification before relying on the lot estimate.
-The app needs internet for live quotes and H4 candles. Journal entries are stored in the browser on this device; export them regularly as a backup.
-The signal logic is a mechanical interpretation of the described rules and should be checked against chart candles before any trade. It is not financial advice.
+Update your live GitHub Pages site:
+1. Open the gold-master-pro repository.
+2. Replace index.html with this ZIP's index.html.
+3. Replace sw.js with this ZIP's sw.js.
+4. Replace manifest.json with this ZIP's manifest.json (same app name/identity).
+5. Commit the changes to the main branch.
+6. Wait for GitHub Pages to redeploy. Close and reopen the Home Screen app. If it shows the old version, open the site in Safari and reload, then relaunch the app.
 
-## Publish free so it works without ChatGPT
-The files must be hosted on an HTTPS website before iPhone installation. One free route:
-1. On a computer or phone browser, create a GitHub account (if needed) and a new public repository named `gold-master-pro`.
-2. Extract this ZIP. Upload `index.html`, `manifest.json`, `sw.js`, `icon-192.png`, and `icon-512.png` to the repository root.
-3. In the repository, open Settings → Pages. Under Build and deployment, choose Deploy from a branch, select `main` and `/ (root)`, then Save.
-4. Wait for GitHub Pages to publish the site. Open the published HTTPS address in Safari on your iPhone.
-5. Tap Share → Add to Home Screen → Add. Launch GOLD MASTER PRO from the new Home Screen icon.
-
-The exact GitHub menu labels may change. Hosting providers' free tiers and availability can also change.
-
-## Files
-- `index.html` — app interface and logic
-- `manifest.json` — install metadata
-- `sw.js` — basic offline caching of the app shell
-- `icon-192.png`, `icon-512.png` — app icons
+Important:
+- BiQuote is an independent indicative feed, not Exness pricing.
+- The app hides prices and disables signals when it cannot verify fresh market data. Closed markets or provider outages will show unavailable data.
+- Freshness checks are safety guards, not guarantees of accuracy. Verify prices and candles against your broker before trading.
+- Lot-size estimate assumes 100 troy ounces per 1.00 lot and a USD account; verify your broker contract specifications.
+- The app does not place orders.

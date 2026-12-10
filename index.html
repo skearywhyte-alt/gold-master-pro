@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b10"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GOLD MASTER">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>GOLD MASTER PRO</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#131720;--panel2:#1a202b;--gold:#d6ad55;--muted:#98a2b3;--line:#2a3240;--green:#42c98a;--red:#f06b72}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#10141d,#090b10 38%);color:#f5f6f8;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(22px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 2px 18px}.brand{font-weight:900;letter-spacing:2px;color:var(--gold);font-size:17px}.sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 10px;font-size:11px;color:var(--muted)}
+main{max-width:680px;margin:auto}.pricecard,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.label{color:var(--muted);font-size:12px}.price{font-size:38px;font-weight:800;letter-spacing:-1px;margin:7px 0}.gold{color:var(--gold)}.small{font-size:11px;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel2);padding:12px;border-radius:12px}.metric b{display:block;margin-top:5px;font-size:16px}.section{font-size:12px;letter-spacing:1.6px;color:var(--gold);font-weight:800;margin:20px 3px 10px}.status{padding:12px;border-radius:12px;background:var(--panel2);font-weight:800}.green{color:var(--green)}.red{color:var(--red)}.neutral{color:var(--gold)}
+input,select,button{font:inherit}input,select{width:100%;padding:12px;background:#0d1118;border:1px solid var(--line);border-radius:10px;color:white;margin-top:6px}button{background:var(--gold);color:#101116;border:0;border-radius:11px;padding:12px 14px;font-weight:800}button.secondary{background:#242c39;color:#f4f5f7;border:1px solid var(--line)}button.danger{background:#49242a;color:#ffd9dc}.field{margin:10px 0}.field label{font-size:12px;color:var(--muted)}.levels{display:grid;grid-template-columns:1fr 1fr;gap:10px}.level{background:var(--panel2);padding:12px;border-radius:12px}.level strong{display:block;font-size:18px;margin-top:5px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.trade{border-top:1px solid var(--line);padding:10px 0}.trade:first-child{border:0}.foot{text-align:center;color:#727d8e;font-size:10px;padding:18px 0}.warning{font-size:11px;color:#e6c77e;line-height:1.5}.hidden{display:none}canvas{width:100%;height:120px;background:#0d1118;border-radius:10px;margin-top:10px}
+</style>
+</head>
+<body><main>
+<header><div><div class="brand">GOLD MASTER PRO</div><div class="sub">DISCIPLINE FIRST · XAUUSD H4</div></div><div class="pill" id="connection">CONNECTING…</div></header>
+<section class="pricecard">
+ <div class="row"><span class="label">XAUUSD · INDICATIVE FEED</span><span class="small" id="updated">Waiting for quote</span></div>
+ <div class="price" id="mid">—</div>
+ <div class="row"><span class="small">BID <b id="bid">—</b></span><span class="small">ASK <b id="ask">—</b></span><span class="small">SPREAD <b id="spread">—</b></span></div>
+ <canvas id="spark" width="600" height="150"></canvas>
+ <div class="small" id="source">Live quote will appear when the provider responds.</div>
+</section>
+<div class="section">H4 OPENING RANGE · GHANA TIME (GMT)</div>
+<section class="card">
+ <div class="row"><span class="label">TODAY'S FIRST H4 CANDLE · 00:00–04:00</span><span class="pill" id="h4clock">—</span></div>
+ <div class="levels"><div class="level"><span class="label">OPENING HIGH</span><strong id="orHigh">—</strong></div><div class="level"><span class="label">OPENING LOW</span><strong id="orLow">—</strong></div></div>
+ <div style="margin-top:12px" class="status neutral" id="signal">WAIT · Loading H4 candles</div>
+ <p class="small" id="signalDetail">Signals use completed H4 candles only.</p>
+</section>
+<div class="section">TRADE RISK CALCULATOR</div>
+<section class="card">
+ <div class="grid">
+  <div class="field"><label>ACCOUNT BALANCE (USD)</label><input id="balance" type="number" value="1000" min="0"></div>
+  <div class="field"><label>RISK (%)</label><input id="risk" type="number" value="1" min="0.1" max="5" step="0.1"></div>
+  <div class="field"><label>ENTRY PRICE</label><input id="entry" type="number" step="0.01" placeholder="e.g. 4300.00"></div>
+  <div class="field"><label>STOP LOSS PRICE</label><input id="stop" type="number" step="0.01" placeholder="e.g. 4290.00"></div>
+ </div>
+ <div class="grid"><div class="metric"><span class="label">CASH AT RISK</span><b id="cashRisk">$10.00</b></div><div class="metric"><span class="label">ESTIMATED LOT SIZE</span><b id="lots">—</b></div></div>
+ <p class="warning">Estimate assumes XAUUSD contract size of 100 troy ounces per 1.00 lot and USD account currency. Confirm your broker's contract specification before placing any trade. This calculator does not place orders.</p>
+</section>
+<div class="section">TRADE JOURNAL · SAVED ON THIS DEVICE</div>
+<section class="card">
+ <div class="grid">
+  <div class="field"><label>TRADE SIDE</label><select id="side"><option>BUY</option><option>SELL</option></select></div>
+  <div class="field"><label>RESULT (USD)</label><input id="result" type="number" step="0.01" placeholder="e.g. 25 or -10"></div>
+ </div>
+ <div class="field"><label>SETUP / NOTE</label><input id="note" placeholder="Breakout, sweep & rejection, news…"></div>
+ <button id="saveTrade" style="width:100%">SAVE CLOSED TRADE</button>
+ <div class="grid" style="margin-top:12px"><div class="metric"><span class="label">TRADES</span><b id="count">0</b></div><div class="metric"><span class="label">WIN RATE</span><b id="winrate">0%</b></div><div class="metric"><span class="label">NET P&L</span><b id="pnl">$0.00</b></div><div class="metric"><span class="label">DISCIPLINE</span><b id="discipline">—</b></div></div>
+ <div id="history" style="margin-top:8px"></div>
+ <div class="actions" style="margin-top:10px"><button class="secondary" id="export">EXPORT JOURNAL</button><button class="danger" id="clear">CLEAR JOURNAL</button></div>
+</section>
+<div class="section">SESSION CHECKLIST</div>
+<section class="card" id="checks">
+ <label><input type="checkbox"> Confirm H4 opening range (00:00–04:00 GMT)</label><br><br>
+ <label><input type="checkbox"> Wait for a completed H4 candle close outside the range</label><br><br>
+ <label><input type="checkbox"> Check sweep-and-rejection setup against previous H4 candle</label><br><br>
+ <label><input type="checkbox"> Check London / New York session and economic news</label><br><br>
+ <label><input type="checkbox"> Risk within 1% and define invalidation before entry</label><br><br>
+ <label><input type="checkbox"> Stop after two losing trades in a day (suggested guardrail)</label>
+</section>
+<p class="foot">GOLD MASTER PRO · Independent market data, not Exness quotes · No trade execution</p>
+</main>
+<script>
+const API='https://biquote.io/api';
+const $=id=>document.getElementById(id);
+let bars=[],quote=null,history=JSON.parse(localStorage.getItem('gmpro_trades')||'[]');
+const fmt=n=>Number.isFinite(+n)?(+n).toFixed(2):'—';
+function ghanaDate(d=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Accra',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
+function candleDate(b){return ghanaDate(new Date(b.openTime))}
+async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function refreshQuote(){try{quote=await getJSON(API+'/XAUUSD?allowStale=true');$('mid').textContent=fmt(quote.mid??((quote.bid+quote.ask)/2));$('bid').textContent=fmt(quote.bid);$('ask').textContent=fmt(quote.ask);$('spread').textContent=fmt(quote.spread);$('updated').textContent=quote.timestamp?new Date(quote.timestamp).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra'}):'—';$('source').textContent='Source: '+(quote.source||'BiQuote')+' · '+(quote.marketState||'status unknown')+(quote.stale?' · STALE QUOTE':'');$('connection').textContent=quote.stale?'STALE DATA':(quote.marketState==='closed'?'MARKET CLOSED':'LIVE FEED');$('connection').style.color=quote.stale?'#f06b72':'#42c98a'}catch(e){$('connection').textContent='FEED UNAVAILABLE';$('source').textContent='Could not load live quote. Check internet or provider status.'}}
+async function refreshBars(){try{const d=await getJSON(API+'/XAUUSD/ohlc?interval=4h&limit=180');bars=(d.bars||[]).filter(b=>!b.isOpen).sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));drawSpark();analyze()}catch(e){$('signal').textContent='WAIT · H4 DATA UNAVAILABLE';$('signalDetail').textContent='Cannot calculate a signal until candles load.'}}
+function analyze(){const today=ghanaDate();const opening=bars.find(b=>candleDate(b)===today && new Date(b.openTime).getUTCHours()===0);if(!opening){$('orHigh').textContent='—';$('orLow').textContent='—';$('signal').textContent='WAIT · OPENING CANDLE NOT FOUND';$('signalDetail').textContent='Feed may not yet have supplied today’s 00:00 GMT H4 candle.';return}
+$('orHigh').textContent=fmt(opening.high);$('orLow').textContent=fmt(opening.low);
+const after=bars.filter(b=>new Date(b.openTime)>new Date(opening.openTime));let status='WAIT · INSIDE OPENING RANGE',detail='No completed H4 close outside today’s opening range.';
+for(const b of after){if(b.close>opening.high){status='BUY BIAS · RANGE BREAKOUT';detail='Completed H4 candle closed above opening high. Wait for your entry confirmation.'}else if(b.close<opening.low){status='SELL BIAS · RANGE BREAKDOWN';detail='Completed H4 candle closed below opening low. Wait for your entry confirmation.'}}
+if(after.length>=2){const p=after[after.length-2],c=after[after.length-1];if(c.high>p.high&&c.close<p.high){status='SELL WATCH · SWEEP & REJECTION';detail='Latest completed H4 candle swept previous H4 high and closed back below it.'}else if(c.low<p.low&&c.close>p.low){status='BUY WATCH · SWEEP & REJECTION';detail='Latest completed H4 candle swept previous H4 low and closed back above it.'}}
+$('signal').textContent=status;$('signal').className='status '+(status.startsWith('BUY')?'green':status.startsWith('SELL')?'red':'neutral');$('signalDetail').textContent=detail}
+function drawSpark(){const c=$('spark'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(!bars.length)return;const a=bars.slice(-45),lo=Math.min(...a.map(x=>x.low)),hi=Math.max(...a.map(x=>x.high)),span=hi-lo||1;const step=c.width/a.length; a.forEach((b,i)=>{let x=i*step+step/2,y1=(hi-b.high)/span*120+10,y2=(hi-b.low)/span*120+10,yo=(hi-b.open)/span*120+10,yc=(hi-b.close)/span*120+10;ctx.strokeStyle=b.close>=b.open?'#42c98a':'#f06b72';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();ctx.fillRect(x-step*.22,Math.min(yo,yc),step*.44,Math.max(2,Math.abs(yc-yo)))})}
+function calc(){const bal=+ $('balance').value,risk=+$('risk').value,entry=+$('entry').value,stop=+$('stop').value;const cash=bal*risk/100,dist=Math.abs(entry-stop);$('cashRisk').textContent='$'+fmt(cash);$('lots').textContent=dist>0&&bal>0&&risk>0?fmt(cash/(dist*100))+' lot':'—'}
+['balance','risk','entry','stop'].forEach(id=>$(id).addEventListener('input',calc));
+function renderHistory(){const n=history.length,w=history.filter(t=>t.pnl>0).length,p=history.reduce((s,t)=>s+t.pnl,0);$('count').textContent=n;$('winrate').textContent=(n?Math.round(w/n*100):0)+'%';$('pnl').textContent='$'+fmt(p);$('discipline').textContent=n?Math.round(history.filter(t=>t.note.trim()).length/n*100)+'%':'—';$('history').innerHTML=history.slice(-8).reverse().map(t=>`<div class="trade"><div class="row"><b>${t.side} · $${fmt(t.pnl)}</b><span class="small">${new Date(t.date).toLocaleDateString()}</span></div><div class="small">${escapeHTML(t.note||'No note')}</div></div>`).join('')||'<div class="small">No trades saved yet.</div>';localStorage.setItem('gmpro_trades',JSON.stringify(history))}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('saveTrade').onclick=()=>{const v=+$('result').value;if(!$('result').value||!Number.isFinite(v)){alert('Enter the closed trade result in USD.');return}history.push({side:$('side').value,pnl:v,note:$('note').value,date:new Date().toISOString()});$('result').value='';$('note').value='';renderHistory()};
+$('clear').onclick=()=>{if(confirm('Delete all saved journal trades from this device?')){history=[];renderHistory()}};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(history,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gold-master-pro-journal.json';a.click();URL.revokeObjectURL(a.href)};
+function clock(){const now=new Date(),parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Accra',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);$('h4clock').textContent=parts+' GMT'}
+renderHistory();calc();clock();refreshQuote();refreshBars();setInterval(refreshQuote,15000);setInterval(refreshBars,60000);setInterval(clock,1000);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
